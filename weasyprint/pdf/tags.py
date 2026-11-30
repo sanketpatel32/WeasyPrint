@@ -270,7 +270,8 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
     # Group block content of list items in a list item body.
     list_item_body = None
     has_list_item_block_content = tag == 'LI' and any(
-        child.element is not box.element and child.element_tag not in ('ul', 'ol')
+        'block' in (child.style.get('display') or ()) and
+        child.element_tag not in ('ul', 'ol')
         for child in box.children)
 
     # Build tree for box children.
