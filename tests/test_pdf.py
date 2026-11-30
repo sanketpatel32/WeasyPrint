@@ -868,10 +868,10 @@ def test_pdf_tags_nested_lists_order():
         assert sorted(numbers) == numbers
 
 
-@pytest.mark.parametrize(('html', 'li_count'), (
+@pytest.mark.parametrize(('html', 'li_count'), [
     ('<ul><li><dl><dt>Term</dt><dd>Definition</dd></dl></li></ul>', 3),
     ('<ul><li><p>Paragraph inside a list item.</p></li></ul>', 1),
-))
+])
 @assert_no_logs
 def test_pdf_tags_list_item_body(html, li_count):
     # Regression test for #3023.

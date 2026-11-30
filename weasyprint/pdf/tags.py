@@ -267,6 +267,12 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
         annotations.append((form_element.reference, annotation))
         element['K'].append(form_element.reference)
 
+    # Group block content of list items in a list item body.
+    list_item_body = None
+    has_list_item_block_content = tag == 'LI' and any(
+        child.element is not box.element and child.element_tag not in ('ul', 'ol')
+        for child in box.children)
+
     # Build tree for box children.
     for child in box.children:
         children = child.children if isinstance(child, boxes.LineBox) else [child]
@@ -296,6 +302,18 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
                     # In PDFs, nested lists are linked to the parent list, but in
                     # HTML, nested lists are linked to a parent’s list item.
                     child_parent = parent
+                elif has_list_item_block_content and child.element_tag != 'li::marker':
+                    if list_item_body is None:
+                        list_item_body = pydyf.Dictionary({
+                            'Type': '/StructElem',
+                            'S': b'/LBody',
+                            'K': pydyf.Array([]),
+                            'Pg': pdf.page_references[page_number],
+                            'P': element.reference,
+                        })
+                        pdf.add_object(list_item_body)
+                        element['K'].append(list_item_body.reference)
+                    child_parent = list_item_body
                 else:
                     child_parent = element
                 # Keep the current number of parent children, so that we can add the
