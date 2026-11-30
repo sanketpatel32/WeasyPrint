@@ -868,6 +868,36 @@ def test_pdf_tags_nested_lists_order():
         assert sorted(numbers) == numbers
 
 
+@pytest.mark.parametrize(('html', 'li_count'), (
+    ('<ul><li><dl><dt>Term</dt><dd>Definition</dd></dl></li></ul>', 3),
+    ('<ul><li><p>Paragraph inside a list item.</p></li></ul>', 1),
+))
+@assert_no_logs
+def test_pdf_tags_list_item_body(html, li_count):
+    # Regression test for #3023.
+    pdf = FakeHTML(string=f'''
+      <html lang="en"><head><title>List test</title></head><body>{html}</body></html>
+    ''').write_pdf(pdf_variant='pdf/ua-1', uncompressed_pdf=True)
+    objects = {
+        int(number): body for number, body in re.findall(
+            rb'(\d+) 0 obj\n(.*?)\nendobj', pdf, re.DOTALL)}
+    list_items = []
+    for body in objects.values():
+        if not re.search(rb'/Type ?/StructElem\b', body):
+            continue
+        tag = re.search(rb'/S ?/(\w+)', body)
+        if tag and tag.group(1) == b'LI':
+            list_items.append(body)
+    assert len(list_items) == li_count
+    for list_item in list_items:
+        children = re.search(rb'/K ?\[([^]]*)\]', list_item).group(1)
+        references = re.findall(rb'(\d+) 0 R', children)
+        assert len(references) * 3 == len(children.split())
+        for reference in references:
+            tag = re.search(rb'/S ?/(\w+)', objects[int(reference)])
+            assert tag.group(1) in (b'Lbl', b'LBody')
+
+
 def test_pdf_tags_table_headers():
     pdf = FakeHTML(string='''
       <html lang="fr">
